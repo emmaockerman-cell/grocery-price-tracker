@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grocery Price Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #C0392B;
+    --red-light: #FDECEA;
+    --red-mid: #E57373;
+    --green: #27AE60;
+    --green-light: #E9F7EF;
+    --blue: #2980B9;
+    --blue-light: #D6EAF8;
+    --blue-bar: #85B7EB;
+    --ink: #1A1A1A;
+    --ink-mid: #555;
+    --ink-light: #888;
+    --rule: #E0DDD6;
+    --bg: #FAF9F6;
+    --surface: #FFFFFF;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 8px;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 0;
+    margin: 0;
+  }
+
+  .wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 28px 20px 40px;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+  }
+  .header-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+  .header-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Month input ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .controls label {
+    font-size: 12px;
+    color: var(--ink-mid);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .controls input[type="text"] {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 5px 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    outline: none;
+    width: 160px;
+  }
+  .controls input[type="text"]:focus {
+    border-color: var(--blue);
+  }
+
+  /* ── Summary strip ── */
+  .summary {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .sum-chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink-mid);
+    white-space: nowrap;
+  }
+  .sum-chip strong { color: var(--ink); font-weight: 600; }
+  .sum-chip.up { background: var(--green-light); border-color: #A9DFBF; color: var(--green); }
+  .sum-chip.up strong { color: var(--green); }
+  .sum-chip.down { background: var(--red-light); border-color: #F5B7B1; color: var(--red); }
+  .sum-chip.down strong { color: var(--red); }
+
+  /* ── Bar chart ── */
+  .chart-legend {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--ink-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .legend-swatch {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .bar-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 28px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 22px 170px 1fr 62px;
+    align-items: center;
+    gap: 8px;
+  }
+  @media (max-width: 540px) {
+    .bar-row { grid-template-columns: 20px 110px 1fr 54px; }
+  }
+  .bar-icon { font-size: 15px; text-align: center; line-height: 1; }
+  .bar-name {
+    font-size: 11px;
+    color: var(--ink-mid);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .bar-track {
+    height: 20px;
+    background: #EEECE6;
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-2019 {
+    position: absolute;
+    left: 0; top: 0;
+    height: 10px;
+    background: var(--blue-bar);
+    border-radius: 3px 3px 0 0;
+    transition: width 0.35s ease;
+  }
+  .bar-now {
+    position: absolute;
+    left: 0; bottom: 0;
+    height: 10px;
+    background: var(--red-mid);
+    border-radius: 0 0 3px 3px;
+    transition: width 0.35s ease;
+  }
+  .bar-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-mid);
+    text-align: right;
+  }
+
+  /* ── Price grid ── */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-light);
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .price-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 8px;
+    margin-bottom: 30px;
+  }
+  .price-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-color 0.15s;
+  }
+  .price-card:hover { border-color: #C0BDB5; }
+  .card-icon { font-size: 24px; flex-shrink: 0; width: 32px; text-align: center; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-name {
+    font-size: 11px;
+    color: var(--ink-mid);
+    margin-bottom: 4px;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-prices { display: flex; align-items: center; gap: 8px; }
+  .card-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border: 1px solid #D0CEC8;
+    border-radius: 5px;
+    padding: 2px 6px;
+    background: var(--bg);
+    transition: border-color 0.15s;
+  }
+  .card-input-wrap:focus-within { border-color: var(--blue); background: var(--surface); }
+  .card-dollar { font-family: var(--mono); font-size: 12px; color: var(--ink-light); }
+  .card-input {
+    width: 58px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    border: none;
+    background: transparent;
+    outline: none;
+    padding: 0;
+  }
+  .card-2019 { font-family: var(--mono); font-size: 10px; color: var(--ink-light); }
+  .card-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-up   { background: var(--red-light);   color: var(--red); }
+  .badge-down { background: var(--green-light); color: var(--green); }
+  .badge-none { background: #EEECEA; color: var(--ink-light); }
+
+  /* ── Footer ── */
+  .footnote {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--ink-light);
+    border-top: 1px solid var(--rule);
+    padding-top: 10px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <span class="header-title">🛒 Grocery Price Tracker</span>
+    <span class="header-sub">BLS data · baseline: 2019</span>
+  </div>
+
+  <div class="controls">
+    <label for="monthLabel">Current month:</label>
+    <input type="text" id="monthLabel" value="March 2026" placeholder="e.g. April 2026" />
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="section-label">Price comparison — 2019 vs <span class="month-dyn">March 2026</span></div>
+
+  <div class="chart-legend">
+    <span><span class="legend-swatch" style="background:var(--blue-bar)"></span>2019</span>
+    <span><span class="legend-swatch" style="background:var(--red-mid)"></span><span class="month-dyn">March 2026</span></span>
+  </div>
+
+  <div class="bar-list" id="barList"></div>
+
+  <div class="section-label" style="margin-top:4px;">Enter current prices</div>
+  <div class="price-grid" id="priceGrid"></div>
+
+  <div class="footnote">
+    Sources: U.S. Bureau of Labor Statistics (BLS) via FRED. 2019 prices are full-year averages.
+    Overall CPI difference Feb 2019–Feb 2026: +29.3%.
+  </div>
+</div>
+
+<script>
+const ITEMS = [
+  { name: "Eggs, grade A large (dozen)",        icon: "🥚", p2019: 1.54, fred: "APU0000708111" },
+  { name: "White bread, pre-packaged",           icon: "🍞", p2019: 1.26, fred: "APU0000702111" },
+  { name: "Ground beef, regular (per lb)",       icon: "🥩", p2019: 3.73, fred: "APU0000703112" },
+  { name: "Ground roast coffee (per lb)",        icon: "☕", p2019: 4.17, fred: "APU0000717311" },
+  { name: "Whole milk (per gallon)",             icon: "🥛", p2019: 2.94, fred: "APU0000709112" },
+  { name: "Boneless chicken breast (per lb)",    icon: "🍗", p2019: 3.04, fred: "APU0000FF110"  },
+  { name: "Cheddar cheese (per lb)",             icon: "🧀", p2019: 5.19, fred: "APU0000710212" },
+  { name: "Bananas (per lb)",                    icon: "🍌", p2019: 0.58, fred: "APU0000711211" },
+  { name: "White potatoes (per lb)",             icon: "🥔", p2019: 0.76, fred: "APU0000712112" },
+  { name: "Soda, 2-liter bottle",                icon: "🥤", p2019: 0.36, fred: "APU0000FN1101" },
+  { name: "Stick butter (per lb)",               icon: "🧈", p2019: 1.57, fred: "APU0000FN1101" },
+  { name: "Sliced bacon (per lb)",               icon: "🥓", p2019: 5.61, fred: "APU0000704111" },
+  { name: "White long-grain rice (per lb)",      icon: "🍚", p2019: 0.76, fred: "APU0000701312" },
+  { name: "Potato chips (per lb)",               icon: "🥔", p2019: 4.59, fred: "APU0000718311" },
+  { name: "Ice cream (half gallon)",             icon: "🍦", p2019: 4.79, fred: "APU0000710411" },
+  { name: "Chocolate chip cookies (per lb)",     icon: "🍪", p2019: 3.31, fred: "APU0000702421" },
+];
+
+const state = { prices: new Array(ITEMS.length).fill(null) };
+
+/* ── Helpers ── */
+function fmt(v) { return v !== null ? '$' + v.toFixed(2) : '—'; }
+function pct(cur, base) { return ((cur - base) / base * 100); }
+function sign(n) { return n >= 0 ? '+' : ''; }
+
+/* ── Month label sync ── */
+document.getElementById('monthLabel').addEventListener('input', function() {
+  document.querySelectorAll('.month-dyn').forEach(el => el.textContent = this.value || 'current month');
+  renderBars();
+});
+
+/* ── Build cards ── */
+function buildGrid() {
+  const grid = document.getElementById('priceGrid');
+  ITEMS.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'price-card';
+    card.id = 'card-' + i;
+    card.innerHTML = `
+      <div class="card-icon">${item.icon}</div>
+      <div class="card-body">
+        <div class="card-name" title="${item.name}">${item.name}</div>
+        <div class="card-prices">
+          <div class="card-input-wrap">
+            <span class="card-dollar">$</span>
+            <input class="card-input" type="number" step="0.01" min="0"
+              placeholder="${item.p2019.toFixed(2)}"
+              aria-label="${item.name} current price"
+              data-idx="${i}" />
+          </div>
+          <span class="card-2019">vs $${item.p2019.toFixed(2)}</span>
+        </div>
+      </div>
+      <span class="card-badge badge-none" id="badge-${i}">enter →</span>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('priceGrid').addEventListener('input', function(e) {
+    const input = e.target.closest('.card-input');
+    if (!input) return;
+    const i = parseInt(input.dataset.idx);
+    const val = input.value.trim();
+    state.prices[i] = val === '' ? null : parseFloat(val);
+    updateBadge(i);
+    renderBars();
+    renderSummary();
+  });
+}
+
+function updateBadge(i) {
+  const badge = document.getElementById('badge-' + i);
+  const p = state.prices[i];
+  if (p === null) { badge.textContent = 'enter →'; badge.className = 'card-badge badge-none'; return; }
+  const change = pct(p, ITEMS[i].p2019);
+  badge.textContent = sign(change) + change.toFixed(1) + '%';
+  badge.className = 'card-badge ' + (change > 0 ? 'badge-up' : 'badge-down');
+}
+
+/* ── Bar chart ── */
+function renderBars() {
+  const maxVal = Math.max(...ITEMS.map((it, i) => Math.max(it.p2019, state.prices[i] ?? 0))) * 1.08;
+  const list = document.getElementById('barList');
+  if (!list._built) {
+    ITEMS.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.id = 'brow-' + i;
+      row.innerHTML = `
+        <div class="bar-icon">${item.icon}</div>
+        <div class="bar-name" title="${item.name}">${item.name}</div>
+        <div class="bar-track">
+          <div class="bar-2019" id="b2019-${i}"></div>
+          <div class="bar-now"  id="bnow-${i}"  style="display:none"></div>
+        </div>
+        <div class="bar-val" id="bval-${i}">—</div>
+      `;
+      list.appendChild(row);
+    });
+    list._built = true;
+  }
+  ITEMS.forEach((item, i) => {
+    const w2019 = (item.p2019 / maxVal * 100).toFixed(1) + '%';
+    document.getElementById('b2019-' + i).style.width = w2019;
+    const cur = state.prices[i];
+    const bnow = document.getElementById('bnow-' + i);
+    const bval = document.getElementById('bval-' + i);
+    if (cur !== null) {
+      bnow.style.display = 'block';
+      bnow.style.width = (cur / maxVal * 100).toFixed(1) + '%';
+      bval.textContent = '$' + cur.toFixed(2);
+    } else {
+      bnow.style.display = 'none';
+      bval.textContent = '—';
+    }
+  });
+}
+
+/* ── Summary chips ── */
+function renderSummary() {
+  const entered = ITEMS.map((it, i) => state.prices[i] !== null ? { p: state.prices[i], base: it.p2019 } : null).filter(Boolean);
+  const el = document.getElementById('summary');
+  el.innerHTML = '';
+  const countChip = document.createElement('span');
+  countChip.className = 'sum-chip';
+  countChip.innerHTML = `<strong>${entered.length}</strong> / ${ITEMS.length} prices entered`;
+  el.appendChild(countChip);
+  if (entered.length === 0) return;
+  const pcts = entered.map(e => pct(e.p, e.base));
+  const avg = pcts.reduce((a, b) => a + b, 0) / pcts.length;
+  const upCount = pcts.filter(p => p > 0).length;
+  const downCount = pcts.filter(p => p <= 0).length;
+
+  const avgChip = document.createElement('span');
+  avgChip.className = 'sum-chip ' + (avg > 0 ? 'up' : 'down');
+  avgChip.innerHTML = `Avg change: <strong>${sign(avg)}${avg.toFixed(1)}%</strong>`;
+  el.appendChild(avgChip);
+
+  const upChip = document.createElement('span');
+  upChip.className = 'sum-chip up';
+  upChip.innerHTML = `<strong>${upCount}</strong> items up`;
+  el.appendChild(upChip);
+
+  if (downCount > 0) {
+    const downChip = document.createElement('span');
+    downChip.className = 'sum-chip down';
+    downChip.innerHTML = `<strong>${downCount}</strong> items down`;
+    el.appendChild(downChip);
+  }
+}
+
+buildGrid();
+renderBars();
+renderSummary();
+</script>
+</body>
+</html>
